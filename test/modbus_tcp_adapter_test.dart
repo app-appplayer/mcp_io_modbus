@@ -279,15 +279,21 @@ void main() {
       expect(await adapter.probe(null), isEmpty);
     });
 
-    test('subscribe throws UnsupportedError (poll-based TBD)', () {
+    test('subscribe returns polling stream', () async {
       final adapter = ModbusTcpAdapter(
         deviceId: 'plc-a', unitId: 1,
         transport: _transportFor(_FakeSlave()),
       );
-      expect(
-        () => adapter.subscribe(const TopicSpec(uri: 'holding/0', mode: TopicMode.poll)),
-        throwsUnsupportedError,
-      );
+      final stream = adapter.subscribe(const TopicSpec(
+        uri: 'holding/0',
+        mode: TopicMode.poll,
+        options: TopicOptions(intervalMs: 50),
+      ));
+      // Take 2 polled samples then cancel.
+      final samples = await stream.take(2).toList()
+          .timeout(const Duration(seconds: 2));
+      expect(samples, hasLength(2));
+      expect(samples.first.uri, 'holding/0');
     });
   });
 
