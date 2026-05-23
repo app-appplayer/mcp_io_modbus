@@ -1,3 +1,11 @@
+## [0.2.1] - 2026-05-23 - mcp_bundle 0.4.0 cascade
+
+### Changed (cascade)
+- `mcp_bundle` caret bumped from `^0.3.0` to `^0.4.0`.
+- `mcp_io` caret bumped from `^0.2.0` to `^0.2.1`.
+
+mcp_io_modbus does not touch `UiSection.pages` directly — caret-only cascade. Consumers should bump to `^0.2.1`.
+
 ## [0.2.0] - 2026-05-04
 
 - Industrial production depth — RTU + ASCII serial framing (CRC-16 / LRC),
