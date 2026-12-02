@@ -20,25 +20,28 @@ industrial PLC mappings and a vendor profile catalog.
 ## Modbus TCP
 
 ```dart
+import 'package:mcp_bundle/mcp_bundle.dart';
 import 'package:mcp_io_modbus/mcp_io_modbus.dart';
 
-final adapter = ModbusTcpAdapter(
-  deviceId: 'plc-1',
-  unitId: 1,
-  transport: TcpModbusTransport(host: 'plc.local', port: 502),
-);
-adapter.tags.register(const TagDefinition(
-  name: 'temperature',
-  area: ModbusArea.holding,
-  offset: 1001,
-  dataType: ModbusDataType.float32,
-  byteOrder: ByteOrder.cdab,
-  unit: '°C',
-));
-await adapter.connect();
+Future<void> main() async {
+  final adapter = ModbusTcpAdapter(
+    deviceId: 'plc-1',
+    unitId: 1,
+    transport: TcpModbusTransport(host: 'plc.local', port: 502),
+  );
+  adapter.tags.register(const TagDefinition(
+    name: 'temperature',
+    area: ModbusArea.holding,
+    offset: 1001,
+    dataType: ModbusDataType.float32,
+    byteOrder: ByteOrder.cdab,
+    unit: '°C',
+  ));
+  await adapter.connect();
 
-final r = await adapter.read(const ReadSpec(targets: ['/tag/temperature']));
-print(r.items.first.envelope?.payload.value);
+  final r = await adapter.read(const ReadSpec(targets: ['/tag/temperature']));
+  final celsius = r.items.first.envelope?.payload.value;
+}
 ```
 
 ## Modbus RTU / ASCII
@@ -53,9 +56,11 @@ import 'package:mcp_io_modbus/mcp_io_modbus.dart';
 import 'package:mcp_io_modbus/io.dart'; // TcpModbusByteTransport
 
 // Option A — Modbus RTU over a TCP gateway (Moxa NPort, ICP DAS, ...).
-final transport = TcpModbusByteTransport(host: '10.1.2.3', port: 502);
-final client = ModbusRtuClient(transport: transport);
-final adapter = ModbusRtuAdapter(deviceId: 'plc-2', unitId: 1, client: client);
+ModbusRtuAdapter rtuOverGateway() {
+  final transport = TcpModbusByteTransport(host: '10.1.2.3', port: 502);
+  final client = ModbusRtuClient(transport: transport);
+  return ModbusRtuAdapter(deviceId: 'plc-2', unitId: 1, client: client);
+}
 
 // Option B — Modbus RTU over a real serial port: bridge a SerialTransport
 // from `mcp_io_serial` into a ModbusByteTransport (a few-line adapter).
@@ -68,19 +73,29 @@ memory-area resolver (Mitsubishi `D{n}` / `M{n}` / Schneider
 `%MW{n}` / ...), and helpers:
 
 ```dart
-final profile = ModbusPlcProfiles.mitsubishiMelsec;
-adapter.tags.register(buildTagFromNamedAddress(
-  profile: profile,
-  tagName: 'flowRate',
-  namedAddress: 'D100',
-  dataType: ModbusDataType.float32,
-)!);
-// Profile's default BADC byte order is applied automatically.
+import 'package:mcp_io_modbus/mcp_io_modbus.dart';
+
+void registerFlowRate(ModbusTcpAdapter adapter) {
+  final profile = ModbusPlcProfiles.mitsubishiMelsec;
+  adapter.tags.register(buildTagFromNamedAddress(
+    profile: profile,
+    tagName: 'flowRate',
+    namedAddress: 'D100',
+    dataType: ModbusDataType.float32,
+  )!);
+  // Profile's default BADC byte order is applied automatically.
+}
 ```
 
 Heuristic vendor matching:
 `ModbusPlcProfiles.fromVendorString('Siemens S7-1500')` →
 `siemensS7` profile.
+
+## Learn more
+
+- **Samples** — runnable examples: [github.com/makemind-academy](https://github.com/makemind-academy)
+- **Lessons** — step-by-step courses: [academy.makemind.dev](https://academy.makemind.dev)
+- **Magazine** — articles and case studies: [makemind.dev](https://makemind.dev)
 
 ## License
 
